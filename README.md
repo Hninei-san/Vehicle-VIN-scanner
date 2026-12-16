@@ -1,52 +1,95 @@
-# VIN / chassis scanner
+# Vehicle VIN & Chassis Scanner
 
-## Setup (Python 3.9–3.12)
-    python -m venv .venv && source .venv/bin/activate   # Windows: .venv\Scripts\activate
-    pip install -r requirements.txt
-    uvicorn app.server:app --host 0.0.0.0 --port 8000
-Open http://localhost:8000, or http://<computer-ip>:8000 from a phone on the same trusted network.
-"Take photo" opens the camera on phones and a webcam preview on desktop. Allow camera access;
-desktop webcam use requires localhost or HTTPS. Use "Upload image" to choose an existing photo.
-The scanner accepts standard 17-character VINs and shorter 5–16 character chassis/frame numbers.
-Chassis/frame number formats vary by manufacturer, so compare the result with the vehicle.
+Scan a photo of a vehicle's VIN or chassis/frame number using local OCR.
 
-## Project layout
-- `app/` contains the server, OCR code, and static web assets.
-- `scripts/` contains command-line evaluation tools.
-- `samples/` contains sample images; evaluation reports are written to `results/results.csv`.
+## Features
+
+- Runs OCR locally on your computer.
+- Supports standard 17-character VINs and 5–16-character chassis/frame numbers.
+- Uses a webcam on desktop or the device camera on supported phones.
+- Can be installed as a PWA from an HTTPS address.
+
+## Quick start
+
+Requires Python 3.9–3.12.
+
+```bash
+python3 -m venv .venv
+source .venv/bin/activate
+pip install -r requirements.txt
+uvicorn app.server:app --host 127.0.0.1 --port 8000
+```
+
+Open [http://localhost:8000](http://localhost:8000). Allow camera access when prompted.
+Use **Upload image** to select an existing photo instead.
+
+### Docker
+
+```bash
+docker build -t vin-scanner .
+docker run --rm --name vin-scanner -p 8000:8000 vin-scanner
+```
+
+Then open [http://localhost:8000](http://localhost:8000).
 
 ## Install on a phone
-The page includes a PWA manifest and icons. For phone installation, open it over HTTPS. For a
-temporary demo link, start the app and run `cloudflared tunnel --url http://localhost:8000`.
-Open the generated `https://…trycloudflare.com` link on your phone, then use the browser's
-install/add-to-home-screen command. Quick Tunnels are public and this app has no authentication;
-use only for a short demo with non-sensitive images.
 
-## OCR choice
-RapidOCR (PaddleOCR detection and recognition models on ONNX Runtime). Its text detector finds
-angled text among other text, it runs on CPU, and it works offline with no API key or per-scan cost. Tesseract was not chosen because it generally needs much more
-pre-processing for scene photos. 
+For a temporary demo, start the app and run this in another terminal:
 
+```bash
+cloudflared tunnel --url http://127.0.0.1:8000
+```
+
+Open the generated HTTPS `trycloudflare.com` link on your phone. In Android Chrome, choose
+**Install app** or **Add to Home screen**. On iPhone, use Safari's **Share → Add to Home Screen**.
+
+Quick Tunnels are public, the URL changes when the tunnel restarts, and this app has no
+authentication. Use only for short demos with non-sensitive images.
+
+## Project layout
+
+```text
+app/       Application code and static web assets
+scripts/   Command-line tools
+samples/   Sample images
+results/   Generated evaluation reports
+```
+
+## OCR and number selection
+
+RapidOCR with ONNX Runtime runs on the computer's CPU. For a standard VIN, the scanner checks
+17-character candidates and ranks them using the ISO 3779 check digit and OCR confidence. A
+check-digit mismatch is shown as a warning, not a rejection. If no VIN qualifies, it accepts a
+5–16-character alphanumeric chassis/frame number containing both letters and digits.
 
 ## Limitations
-- General-purpose model, not trained on VINs: expect confusions such as 8/B, 5/S, 2/Z.
-- The reported confidence is for the whole text line, not each character.
-- A VIN read with a missing character is rejected, not guessed. Unreadable photos take several seconds
-  because every retry pass runs.
 
+- The general-purpose OCR model can confuse characters such as `8/B`, `5/S`, and `2/Z`.
+- Stamped or etched metal, glare, dirt, blur, and curved surfaces can reduce accuracy.
+- Confidence applies to the whole OCR text line, not individual characters.
+- The scanner captures a photo for each scan; it does not continuously detect VINs in live video.
+- Unreadable images may take several seconds because the scanner retries with image adjustments.
+- The app has no authentication or rate limiting. Do not expose it publicly for regular use.
 
 ## Testing
-    python -m scripts.evaluate path/to/images
-Name images `<VIN>_description.jpg` (or `NONE_description.jpg` for images without a VIN).
-results/results.csv records expected VIN, result, raw OCR, time and passes.
 
-**The results below are from SYNTHETIC images** (rendered text with simulated tilt, shadow, blur and
-noise). They show the pipeline works; they do not predict accuracy on real vehicles.
+Name each image `<EXPECTEDVIN>_description.jpg`. Use `NONE_description.jpg` for images without a
+VIN. Then run:
 
-Exact matches before edits: 12/12 VIN images (100%), plus 1 no-VIN image correctly rejected. CPU: 1 core.
+```bash
+python -m scripts.evaluate path/to/images
+```
+
+The report is written to `results/results.csv`.
+
+## Synthetic benchmark
+
+These results are from synthetic images with simulated tilt, shadow, blur, and noise. They do not
+predict accuracy on real vehicles. Before edits, the scanner matched all 12 VIN images and rejected
+the no-VIN image. Measurements were taken on one CPU core.
 
 | Image | Expected | Result | Raw OCR | ms |
-|---|---|---|---|---|
+|---|---|---|---|---:|
 | noise | 30XJ9D62522160021 | 30XJ9D62522160021 | MOTOR VEHICLE CO. LTD MADE 2021 / 30XJ9D62522160021 / GVWR 2450 KG PAINT 070 | 861 |
 | sideways | 677WFKGY37L529369 | 677WFKGY37L529369 | 677WFKGY37L529369 / MOTORVEHICLECO.LTD MADE2021 / GVWR2450KGPAINT070 | 684 |
 | dark | B6ZLH8DP5JS394142 | B6ZLH8DP5JS394142 | MOTORVEHICLECO.LTD MADE2021 / B6ZLH8DP5JS394142 / GVWR2450KG PAINT070 | 700 |
