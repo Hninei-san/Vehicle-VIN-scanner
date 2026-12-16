@@ -65,9 +65,7 @@ check-digit mismatch is shown as a warning, not a rejection. If no VIN qualifies
 - The general-purpose OCR model can confuse characters such as `8/B`, `5/S`, and `2/Z`.
 - Stamped or etched metal, glare, dirt, blur, and curved surfaces can reduce accuracy.
 - Confidence applies to the whole OCR text line, not individual characters.
-- The scanner captures a photo for each scan; it does not continuously detect VINs in live video.
 - Unreadable images may take several seconds because the scanner retries with image adjustments.
-- The app has no authentication or rate limiting. Do not expose it publicly for regular use.
 
 ## Testing
 
@@ -90,24 +88,3 @@ python -m scripts.evaluate path/to/images
 
 That report is written to `results/results.csv`.
 
-## Synthetic benchmark
-
-These results are from synthetic images with simulated tilt, shadow, blur, and noise. They do not
-predict accuracy on real vehicles. Before edits, the scanner matched all 12 VIN images and rejected
-the no-VIN image. Measurements were taken on one CPU core.
-
-| Image | Expected | Result | Raw OCR | ms |
-|---|---|---|---|---:|
-| noise | 30XJ9D62522160021 | 30XJ9D62522160021 | MOTOR VEHICLE CO. LTD MADE 2021 / 30XJ9D62522160021 / GVWR 2450 KG PAINT 070 | 861 |
-| sideways | 677WFKGY37L529369 | 677WFKGY37L529369 | 677WFKGY37L529369 / MOTORVEHICLECO.LTD MADE2021 / GVWR2450KGPAINT070 | 684 |
-| dark | B6ZLH8DP5JS394142 | B6ZLH8DP5JS394142 | MOTORVEHICLECO.LTD MADE2021 / B6ZLH8DP5JS394142 / GVWR2450KG PAINT070 | 700 |
-| hard | BBU7TNZ5X0F221269 | BBU7TNZ5X0F221269 | IOHVEHICLECO LTD MADE2021 / BBU7TNZ5X0F221269 / Wm24S0XG PAINT070 | 635 |
-| tilt25 | GEDP84X630W217034 | GEDP84X630W217034 | MOTORVEHICLE CO.LTD MADE 2021 / GEDP84X630W217034 / GVWR2450KGPAINT070 | 630 |
-| blur | J4U3Z1RK1MK224520 | J4U3Z1RK1MK224520 | MOTORVEHICLECO.LTDMADE2021 / J4U3Z1RK1MK224520 / GVWR2450KGPAINT070 | 688 |
-| none | NONE | NONE | MOTORVEHICLECO.LTDMADE2021 / MODELGX-200 / GVWR2450KGPAINT070 | 5774 |
-| tilt8 | RD2DRCJV9KH556151 | RD2DRCJV9KH556151 | MOTORVEHICLECO.LTDMADE2021 / RD2DRCJV9KH556151 / GVWR2450KGPAINT070 | 668 |
-| upside | WFT0LZR95RN887253 | WFT0LZR95RN887253 | GVWR2450KGPAINT070 / WFT0LZR95RN887253 / MOTORVEHICLECO.LTDMADE2021 | 731 |
-| clean | XK2DEG0D4PC042505 | XK2DEG0D4PC042505 | MOTORVEHICLECO.LTDMADE2021 / XK2DEG0D4PC042505 / GVWR2450KGPAINT070 | 689 |
-| persp | Y5VEH93L8K8490578 | Y5VEH93L8K8490578 | MOTORVEHICLECO.LTDMADE2021 / Y5VEH93L8K8490578 / GVWR2450KGPAINT070 | 689 |
-| mixed | YDGAKG0B5P1123318 | YDGAKG0B5P1123318 | MOTORVEHICLECO.LTD MADE2021 / YDGAKG0B5P1123318 / GVWR2450KGPAINT070 | 635 |
-| shadow | YZ86EFU79DW698236 | YZ86EFU79DW698236 | MOTORVEHICLECO.LTD MADE2021 / YZ86EFU79DW698236 / GVWR2450KGPAINT070 | 672 |
