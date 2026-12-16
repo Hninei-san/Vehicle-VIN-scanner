@@ -1,0 +1,1 @@
+"""VIN scanner application package."""

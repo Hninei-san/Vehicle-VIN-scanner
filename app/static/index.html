@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#f2b705">
+    <link rel="manifest" href="/static/manifest.json">
+    <link rel="apple-touch-icon" href="/static/icon-192.png">
+    <link rel="stylesheet" href="/static/app.css">
+    <title>Vehicle VIN Scanner</title>
+  </head>
+  <body>
+    <main>
+      <h1>Vehicle VIN Scanner</h1>
+      <div class="actions">
+        <button class="button button--primary" id="take" type="button">Take photo</button>
+        <input
+          class="file-input"
+          id="cam"
+          type="file"
+          accept="image/*"
+          capture="environment"
+          aria-hidden="true"
+          tabindex="-1"
+        >
+        <input class="file-input" id="up" type="file" accept="image/*">
+        <label class="button" for="up">Upload image</label>
+      </div>
+      <div id="camera" hidden>
+        <video
+          class="camera-preview"
+          id="cameraVideo"
+          autoplay
+          playsinline
+          muted
+          aria-label="Live camera preview"
+        ></video>
+        <div class="camera-controls">
+          <button class="button button--primary" id="capture" type="button" disabled>
+            Capture photo
+          </button>
+          <button class="button" id="cancelCamera" type="button">Cancel</button>
+        </div>
+      </div>
+      <img class="image-preview" id="preview" alt="Selected photo" hidden>
+      <p id="status" role="status">
+        Photograph the VIN or chassis/frame number, filling most of the frame.
+      </p>
+      <section id="result" hidden>
+        <input
+          class="number-input"
+          id="vin"
+          maxlength="17"
+          aria-label="VIN or chassis/frame number, editable"
+          spellcheck="false"
+          autocomplete="off"
+        >
+        <p id="check" role="status"></p>
+        <button class="button button--primary" id="copy">Copy</button>
+        <button class="button" id="rescan">Rescan</button>
+      </section>
+    </main>
+    <script src="/static/app.js" defer></script>
+  </body>
+</html>
