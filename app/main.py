@@ -1,43 +1,43 @@
-"""VIN and chassis-number extraction: OCR passes, candidate filtering, ranking."""
-import io, re, time
+"""Extract 17-character VINs from OCR results."""
+
+import io
+import re
+import time
+
 import cv2
 import numpy as np
 from PIL import Image, ImageOps
 from rapidocr_onnxruntime import RapidOCR
 
+# Initialize OCR
 ocr = RapidOCR()
+# Valid VIN format: 17 characters, excluding I, O and Q
 VIN_RE = re.compile(r"[A-HJ-NPR-Z0-9]{17}")
-LABEL_RE = re.compile(r"^(VINNO|VINNUMBER|VIN|CHASSISNO|CHASSIS|FRAMENO)")
-VALUES = dict(zip("0123456789ABCDEFGHJKLMNPRSTUVWXYZ",
-    [*range(10), 1,2,3,4,5,6,7,8, 1,2,3,4,5,7,9, 2,3,4,5,6,7,8,9]))
-WEIGHTS = [8,7,6,5,4,3,2,10,0,9,8,7,6,5,4,3,2]
 
-def check_digit_ok(vin):
-    r = sum(VALUES[c] * w for c, w in zip(vin, WEIGHTS)) % 11
-    return vin[8] == ("X" if r == 10 else str(r))
+
+def normalize_text(text):
+    """Keep OCR alphanumerics and normalize common VIN character confusions."""
+    return re.sub(r"[^A-Z0-9]", "", text.upper()).translate(
+        str.maketrans("IOQ", "100")
+    )
+
 
 def candidates(text, score):
-    s = re.sub(r"[^A-Z0-9]", "", text.upper())
-    s = LABEL_RE.sub("", s)
-    # I, O, Q never appear in a VIN, so they are misreadings of 1 and 0.
-    s = s.translate(str.maketrans("IOQ", "100"))
+    """Extract possible 17-character VINs from OCR text."""
+    s = normalize_text(text)
     for i in range(len(s) - 16):
         v = s[i:i + 17]
-        valid = check_digit_ok(v) if VIN_RE.fullmatch(v) else False
-        # Longer runs are ambiguous: accept a slice only if its check digit passes.
-        if VIN_RE.fullmatch(v) and sum(c.isdigit() for c in v) >= 5 and (len(s) == 17 or valid):
-            yield {"vin": v, "number_type": "vin", "confidence": round(score, 3),
-                   "check_digit": valid}
 
-    # Short chassis/frame numbers are manufacturer-specific; preserve their letters as read.
-    for v in re.findall(r"[A-Z0-9]+", text.upper()):
-        if (5 <= len(v) < 17 and re.fullmatch(r"[A-Z0-9]+", v)
-                and re.search(r"[A-Z]", v) and re.search(r"\d", v)):
-            yield {"vin": v, "number_type": "chassis", "confidence": round(score, 3),
-                   "check_digit": None}
+        # Validate VIN format
+        if VIN_RE.fullmatch(v):
+            yield {
+                "vin": v,
+                "confidence": round(score, 3)
+            }
 
+#handles a situation where OCR detects one VIN as multiple separate text boxes
 def rows(result):
-    """Each detected box, plus boxes on the same line joined (split VINs)."""
+    """Return individual text boxes and combine boxes on the same line."""
     boxes = sorted(result, key=lambda r: min(p[0] for p in r[0]))
     lines = []
     for box, text, score in boxes:
@@ -52,56 +52,129 @@ def rows(result):
                 line["y"] = y
                 break
         else:
-            lines.append({"y": y, "text": text, "score": float(score), "n": 1})
+            lines.append({
+                "y": y,
+                "text": text,
+                "score": float(score),
+                "n": 1
+            })
+
     for line in lines:
         if line["n"] > 1:
             yield line["text"], line["score"]
 
+
 def enhance(img):
+    """Improve image contrast and sharpness."""
     lab = cv2.cvtColor(img, cv2.COLOR_BGR2LAB)
-    lab[:, :, 0] = cv2.createCLAHE(3.0, (8, 8)).apply(lab[:, :, 0])
+    lab[:, :, 0] = cv2.createCLAHE(
+        3.0, (8, 8)
+    ).apply(lab[:, :, 0])
     out = cv2.cvtColor(lab, cv2.COLOR_LAB2BGR)
-    return cv2.addWeighted(out, 1.5, cv2.GaussianBlur(out, (0, 0), 3), -0.5, 0)
+    return cv2.addWeighted(
+        out, 1.5,
+        cv2.GaussianBlur(out, (0, 0), 3), -0.5,
+        0
+    )
+
 
 def rotate(img, angle):
+    """Rotate image while keeping the full image visible."""
     h, w = img.shape[:2]
-    m = cv2.getRotationMatrix2D((w / 2, h / 2), angle, 1)
+    m = cv2.getRotationMatrix2D(
+        (w / 2, h / 2), angle, 1
+    )
     c, s = abs(m[0, 0]), abs(m[0, 1])
-    nw, nh = int(h * s + w * c), int(h * c + w * s)
+    nw = int(h * s + w * c)
+    nh = int(h * c + w * s)
     m[0, 2] += (nw - w) / 2
     m[1, 2] += (nh - h) / 2
-    return cv2.warpAffine(img, m, (nw, nh), borderMode=cv2.BORDER_REPLICATE)
+    return cv2.warpAffine(
+        img, m, (nw, nh),
+        borderMode=cv2.BORDER_REPLICATE
+    )
+
 
 def scan(data):
+    """Process an uploaded image and extract its VIN."""
     start = time.perf_counter()
-    pil = ImageOps.exif_transpose(Image.open(io.BytesIO(data))).convert("RGB")
+
+    # prepare image
+    pil = ImageOps.exif_transpose(
+        Image.open(io.BytesIO(data))
+    ).convert("RGB")
+    # Resize image
     pil.thumbnail((1600, 1600))
-    img = cv2.cvtColor(np.array(pil), cv2.COLOR_RGB2BGR)
-    passes = [lambda: img, lambda: enhance(img)] + [
-        lambda a=a: rotate(enhance(img), a) for a in (90, -90, 180, 15, -15)]
+    # Convert RGB to OpenCV BGR format
+    img = cv2.cvtColor(
+        np.array(pil),
+        cv2.COLOR_RGB2BGR
+    )
+    # Prepare  image-processing attempts
+    passes = [
+        lambda: img,
+        lambda: enhance(img)
+    ] + [
+        lambda a=a: rotate(enhance(img), a)
+        for a in (90, -90, 180, 15, -15)
+    ]
     raw, found = [], []
-    for make in passes:  # cheap pass first, stop at the first hit
+    short_vin_length = None
+    # Run OCR on each image version
+    for make in passes:
         result, _ = ocr(make())
         result = result or []
+        # Store raw OCR text
         raw.append(" | ".join(t for _, t, _ in result))
-        found = [c for t, s in rows(result) for c in candidates(t, s)]
+        text_rows = list(rows(result))
+        for text, _ in text_rows:
+            normalized = normalize_text(text)
+            if (
+                10 <= len(normalized) < 17
+                and any(character.isalpha() for character in normalized)
+                and any(character.isdigit() for character in normalized)
+            ):
+                if short_vin_length is None or len(normalized) > short_vin_length:
+                    short_vin_length = len(normalized)
+        found = [c for text, score in text_rows for c in candidates(text, score)]
         if found:
             break
-    best = max(found, key=lambda c: (
-        c["number_type"] == "vin",
-        c["check_digit"] or False,
-        len(c["vin"]) if c["number_type"] == "chassis" else c["confidence"],
-        c["confidence"] if c["number_type"] == "chassis" else 0,
-    ), default=None)
+    # Select candidate with highest OCR confidence
+    best = max(
+        found,
+        key=lambda c: c["confidence"],
+        default=None
+    )
+    # Error Handling
     error = None
     if not best:
-        error = ("No text could be read. VIN number is not showing. "
-                 "Upload a clear photo of its plate or sticker."
-                 if not any(raw) else
-                 "Text was detected, but no VIN number was recognized. "
-                 "Upload a close, clear photo with the full number visible.")
-    return {**(best or {"vin": None}), "error": error, "raw": raw[-1] if best else raw[0],
-            "passes": len(raw), "ms": round((time.perf_counter() - start) * 1000)}
+        if short_vin_length is not None:
+            error = (
+                f"A possible VIN with {short_vin_length} characters was detected, "
+                "but a VIN must have exactly 17 characters. Make sure the full "
+                "VIN is visible in the photo, then try again."
+            )
+        elif not any(raw):
+            error = (
+                "No text could be read. VIN number is not showing. "
+                "Upload a clear photo."
+            )
+        else:
+            error = (
+                "Text was detected, but no VIN number was recognized. "
+                "Upload a close, clear photo with the full number visible."
+            )
+
+    # Return result
+    return {
+        **(best or {"vin": None}),
+        "error": error,
+        "raw": raw[-1] if best else raw[0],
+        "passes": len(raw),
+        "ms": round(
+            (time.perf_counter() - start) * 1000
+        )
+    }
 
 
 __all__ = ["scan"]

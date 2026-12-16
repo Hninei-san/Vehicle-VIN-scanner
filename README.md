@@ -1,82 +1,81 @@
-# Vehicle VIN & Chassis Scanner
+# Vehicle VIN Scanner
 
-Scan a photo of a vehicle's VIN or chassis/frame number using local OCR.
+Read a vehicle's 17-character VIN from a photo using local OCR.
 
 ## Features
 
 - Runs OCR locally on your computer.
-- Supports standard 17-character VINs and 5–16-character chassis/frame numbers.
-- Uses a webcam on desktop or the device camera on supported phones.
-- Can be installed as a PWA from an HTTPS address.
+- Scans uploaded images or captures a photo with a camera.
+- Provides an in-app camera scanner with a VIN guide frame and manual capture.
+- Can be installed as a PWA when opened over HTTPS.
 
-## Quick start
+## Setup and run
 
-Requires Python 3.9–3.12.
+Requires Python 3.10–3.12.
 
 ```bash
+cd vin-scanner
 python3 -m venv .venv
-source .venv/bin/activate
-pip install -r requirements.txt
-uvicorn app.server:app --host 127.0.0.1 --port 8000
+.venv/bin/python -m pip install -r requirements.txt
+.venv/bin/python -m uvicorn app.server:app --host 127.0.0.1 --port 8000
 ```
 
-Open [http://localhost:8000](http://localhost:8000). Allow camera access when prompted.
-Use **Upload image** to select an existing photo instead.
+Open [http://localhost:8000](http://localhost:8000). Allow camera access when prompted, or choose
+**Upload image**. Stop the server with `Ctrl+C`.
 
 ### Docker
 
 ```bash
 docker build -t vin-scanner .
-docker run --rm --name vin-scanner -p 8000:8000 vin-scanner
+docker run --rm -p 8000:8000 vin-scanner
 ```
 
-Then open [http://localhost:8000](http://localhost:8000).
+Then open [http://localhost:8000](http://localhost:8000). Docker assigns the container name
+automatically, avoiding conflicts with an existing `vin-scanner` container.
 
-## Install on a phone
+## Open on a phone
 
-For a temporary demo, start the app and run this in another terminal:
+First start the app using the local setup instructions. In a second terminal, start a temporary
+Cloudflare Quick Tunnel:
 
 ```bash
-cloudflared tunnel --url http://127.0.0.1:8000
+~/.local/bin/cloudflared tunnel --url http://127.0.0.1:8000
 ```
 
-Open the generated HTTPS `trycloudflare.com` link on your phone. In Android Chrome, choose
-**Install app** or **Add to Home screen**. On iPhone, use Safari's **Share → Add to Home Screen**.
-
-
+Open the generated HTTPS link on your phone. The temporary link changes when the tunnel restarts
+and is public to anyone who has it. In Android Chrome, choose **Install app** or **Add to Home
+screen**. On iPhone, use Safari's **Share → Add to Home Screen**.
 
 ## Project layout
 
 - `app/` — application code and static web assets
 - `scripts/` — command-line tools
-- `img_samples/` — ten test images
+- `img_samples/` — sample images used for evaluation
 - `results/` — generated evaluation reports
 
 ## OCR and number selection
 
-RapidOCR with ONNX Runtime runs on the computer's CPU. For a standard VIN, the scanner checks
-17-character candidates and ranks them using the ISO 3779 check digit and OCR confidence. A
-check-digit mismatch is shown as a warning, not a rejection. If no VIN qualifies, it accepts a
-5–16-character alphanumeric chassis/frame number containing both letters and digits.
+RapidOCR with ONNX Runtime runs on the computer's CPU. The scanner looks for a complete
+17-character VIN and does not check the ISO 3779 check digit. Frame the image tightly around the
+entire VIN for best results.
 
 ## Limitations
 
 - The general-purpose OCR model can confuse characters such as `8/B`, `5/S`, and `2/Z`.
 - Stamped or etched metal, glare, dirt, blur, and curved surfaces can reduce accuracy.
 - Confidence applies to the whole OCR text line, not individual characters.
-- Unreadable images may take several seconds because the scanner retries with image adjustments.
+- The scanner may take several seconds because it retries with image adjustments.
 
 ## Testing
 
-The ten images in `img_samples/` can be scanned with:
+To scan all supported images in `img_samples/` and create the reports:
 
 ```bash
 .venv/bin/python scripts/evaluate_10.py
 ```
 
-The latest run found a number in **10/10 images**. This is a detection count, not an accuracy
-score: `EXPECTED` in `scripts/evaluate_10.py` must contain the ground-truth values to calculate
-exact matches. The detailed report is written to `results/ten-image-evaluation.csv`.
+Open `results/evaluation.html` to view the image grid, including each image, raw OCR, final VIN,
+processing time, and any error message. The same results are saved to `results/evaluation.csv`.
 
 
 

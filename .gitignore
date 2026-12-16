@@ -3,3 +3,4 @@ __pycache__/
 *.py[cod]
 photos/
 results/*.csv
+results/*.html
