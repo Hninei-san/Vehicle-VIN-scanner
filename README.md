@@ -43,8 +43,7 @@ cloudflared tunnel --url http://127.0.0.1:8000
 Open the generated HTTPS `trycloudflare.com` link on your phone. In Android Chrome, choose
 **Install app** or **Add to Home screen**. On iPhone, use Safari's **Share → Add to Home Screen**.
 
-Quick Tunnels are public, the URL changes when the tunnel restarts, and this app has no
-authentication. Use only for short demos with non-sensitive images.
+
 
 ## Project layout
 
