@@ -79,12 +79,5 @@ The latest run found a number in **10/10 images**. This is a detection count, no
 score: `EXPECTED` in `scripts/evaluate_10.py` must contain the ground-truth values to calculate
 exact matches. The detailed report is written to `results/ten-image-evaluation.csv`.
 
-For a separate image folder with expected values in the filenames, name files
-`<EXPECTEDVIN>_description.jpg` (or `NONE_description.jpg` for images without a VIN), then run:
 
-```bash
-python -m scripts.evaluate path/to/images
-```
-
-That report is written to `results/results.csv`.
 
