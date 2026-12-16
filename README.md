@@ -48,12 +48,10 @@ authentication. Use only for short demos with non-sensitive images.
 
 ## Project layout
 
-```text
-app/       Application code and static web assets
-scripts/   Command-line tools
-samples/   Sample images
-results/   Generated evaluation reports
-```
+- `app/` — application code and static web assets
+- `scripts/` — command-line tools
+- `img_samples/` — ten test images
+- `results/` — generated evaluation reports
 
 ## OCR and number selection
 
@@ -73,14 +71,24 @@ check-digit mismatch is shown as a warning, not a rejection. If no VIN qualifies
 
 ## Testing
 
-Name each image `<EXPECTEDVIN>_description.jpg`. Use `NONE_description.jpg` for images without a
-VIN. Then run:
+The ten images in `img_samples/` can be scanned with:
+
+```bash
+.venv/bin/python scripts/evaluate_10.py
+```
+
+The latest run found a number in **10/10 images**. This is a detection count, not an accuracy
+score: `EXPECTED` in `scripts/evaluate_10.py` must contain the ground-truth values to calculate
+exact matches. The detailed report is written to `results/ten-image-evaluation.csv`.
+
+For a separate image folder with expected values in the filenames, name files
+`<EXPECTEDVIN>_description.jpg` (or `NONE_description.jpg` for images without a VIN), then run:
 
 ```bash
 python -m scripts.evaluate path/to/images
 ```
 
-The report is written to `results/results.csv`.
+That report is written to `results/results.csv`.
 
 ## Synthetic benchmark
 
