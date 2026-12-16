@@ -54,15 +54,17 @@ screen**. On iPhone, use Safari's **Share → Add to Home Screen**.
 
 I chose RapidOCR for lighter deployment of PaddleOCR's model.
 
-### Working process
 
-![OCR scanning workflow from image preprocessing through VIN extraction](docs/images/ocr-working-process.png)
 
 ### OCR comparisons
 
 ![Traditional OCR compared with vision language models](docs/images/ocr-vs-vlm-comparison.png)
 
 ![Comparison of traditional OCR engines](docs/images/ocr-engine-comparison.png)
+
+## Working process
+
+![OCR scanning workflow from image preprocessing through VIN extraction](docs/images/ocr-working-process.png)
 
 ## Limitations
 
