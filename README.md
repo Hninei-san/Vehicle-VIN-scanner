@@ -50,11 +50,11 @@ screen**. On iPhone, use Safari's **Share → Add to Home Screen**.
 - `img_samples/` — sample images used for evaluation
 - `results/` — generated evaluation reports
 
-## OCR and number selection
+## OCR selection
 
-RapidOCR with ONNX Runtime runs on the computer's CPU. The scanner looks for a complete
-17-character VIN and does not check the ISO 3779 check digit. Frame the image tightly around the
-entire VIN for best results.
+I chose RapidOCR for lighter deployment of PaddleOCR's model.
+
+![Comparison of traditional OCR engines](docs/images/ocr-engine-comparison.png)
 
 ## Limitations
 
