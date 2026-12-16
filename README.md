@@ -5,8 +5,7 @@ Read a vehicle's 17-character VIN from a photo using local OCR.
 ## Features
 
 - Runs OCR locally on your computer.
-- Scans uploaded images or captures a photo with a camera.
-- Provides an in-app camera scanner with a VIN guide frame and manual capture.
+- Scans uploaded images or captures a photo.
 - Can be installed as a PWA when opened over HTTPS.
 
 ## Setup and run
@@ -14,14 +13,13 @@ Read a vehicle's 17-character VIN from a photo using local OCR.
 Requires Python 3.10–3.12.
 
 ```bash
-cd vin-scanner
 python3 -m venv .venv
 .venv/bin/python -m pip install -r requirements.txt
 .venv/bin/python -m uvicorn app.server:app --host 127.0.0.1 --port 8000
 ```
 
 Open [http://localhost:8000](http://localhost:8000). Allow camera access when prompted, or choose
-**Upload image**. Stop the server with `Ctrl+C`.
+**Upload image**. 
 
 ### Docker
 
@@ -30,8 +28,7 @@ docker build -t vin-scanner .
 docker run --rm -p 8000:8000 vin-scanner
 ```
 
-Then open [http://localhost:8000](http://localhost:8000). Docker assigns the container name
-automatically, avoiding conflicts with an existing `vin-scanner` container.
+Then open [http://localhost:8000](http://localhost:8000). 
 
 ## Open on a phone
 
@@ -62,8 +59,7 @@ entire VIN for best results.
 ## Limitations
 
 - The general-purpose OCR model can confuse characters such as `8/B`, `5/S`, and `2/Z`.
-- Stamped or etched metal, glare, dirt, blur, and curved surfaces can reduce accuracy.
-- Confidence applies to the whole OCR text line, not individual characters.
+- Confidence score applies to the whole OCR text line, not individual characters.
 - The scanner may take several seconds because it retries with image adjustments.
 
 ## Testing
