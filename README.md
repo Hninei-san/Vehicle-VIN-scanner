@@ -24,25 +24,16 @@ use only for a short demo with non-sensitive images.
 
 ## OCR choice
 RapidOCR (PaddleOCR detection and recognition models on ONNX Runtime). Its text detector finds
-angled text among other text, it runs on CPU, and it works offline with no API key or per-scan cost,
-so photos stay on your own server. Tesseract was not chosen because it generally needs much more
-pre-processing for scene photos. The two were not benchmarked here.
+angled text among other text, it runs on CPU, and it works offline with no API key or per-scan cost. Tesseract was not chosen because it generally needs much more
+pre-processing for scene photos. 
 
-## How a VIN is picked
-1. OCR the photo; only if nothing qualifies, retry with contrast/sharpening, then rotations.
-2. Keep 17-character strings (I→1, O/Q→0, at least 5 digits).
-3. Rank by ISO 3779 check digit, then OCR confidence. A failed check digit warns but does not reject,
-   because not every market uses it.
-4. If no VIN qualifies, accept a 5–16-character alphanumeric chassis/frame number containing both
-   letters and digits, preserving the characters as read.
 
 ## Limitations
 - General-purpose model, not trained on VINs: expect confusions such as 8/B, 5/S, 2/Z.
-- Stamped or etched metal, windscreen glare, dirt, strong blur and curved surfaces are likely weak spots.
 - The reported confidence is for the whole text line, not each character.
 - A VIN read with a missing character is rejected, not guessed. Unreadable photos take several seconds
   because every retry pass runs.
-- No live camera detection. No authentication or rate limiting; do not expose to the public internet.
+
 
 ## Testing
     python -m scripts.evaluate path/to/images
